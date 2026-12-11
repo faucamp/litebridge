@@ -23,8 +23,7 @@ class ValuesTest {
         assertEquals(list, values.values());
         assertEquals("v_alias", values.name());
         assertTrue(values.isVirtual());
-        assertEquals(1, values.rows());
-        assertEquals("Values[alias='v_alias', values=" + list + ", rows=1]", values.toString());
+        assertEquals("Values[alias='v_alias', values=" + list + "]", values.toString());
     }
 
     @Test
