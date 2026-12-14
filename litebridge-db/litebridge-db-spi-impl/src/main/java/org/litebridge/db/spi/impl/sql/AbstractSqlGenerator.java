@@ -251,15 +251,13 @@ public abstract class AbstractSqlGenerator {
         }
     }
 
-    protected String getColumnValueFragment(final UpdateColumn updateColumn, final ClauseType clauseType, final Operation operation) {
+    protected String getColumnValueFragment(final UpdateColumn updateColumn) {
         final ColumnValueGenerator columnValueGenerator = updateColumn.generator();
 
         if (columnValueGenerator != null) {
             return columnValueGenerator.generate();
         } else if (updateColumn.mathOperator() != null) {
             return mathOperationGenerator.createMathOperation(updateColumn.name(), updateColumn.mathOperator());
-        } else if (updateColumn.staticValue() != null) {
-            return updateColumn.staticValue().toSql(operation, clauseType);
         } else {
             return "?";
         }

@@ -49,7 +49,7 @@ public class UpdateSqlGenerator extends AbstractSqlGenerator {
             }
 
             sql.append(labelGenerator.quoteIdentifier(updateColumn.name())).append(" = ");
-            sql.append(getColumnValueFragment(updateColumn, ClauseType.SELECT, update));
+            sql.append(getColumnValueFragment(updateColumn));
         }
 
         if (!update.where().isEmpty()) {
