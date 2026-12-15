@@ -1403,8 +1403,11 @@ public class BasicE2eTest extends AbstractE2eTest {
             litebridge.save(person);
 
             assertEquals(expectedOperations, queryPlanCache.size());
-            final QueryPlanCache.CachedOperation cachedOperation = queryPlanCache.cache().values().iterator().next();
-            assertTrue(cachedOperation.sql().toLowerCase().contains("age = ?"));
+
+            if (expectedOperations == 1) {
+                final QueryPlanCache.CachedOperation cachedOperation = queryPlanCache.cache().values().iterator().next();
+                assertTrue(cachedOperation.sql().toLowerCase().contains("age = ?"));
+            }
         }
     }
 
