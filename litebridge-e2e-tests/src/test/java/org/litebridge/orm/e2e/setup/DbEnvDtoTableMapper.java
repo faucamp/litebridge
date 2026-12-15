@@ -23,4 +23,6 @@ public interface DbEnvDtoTableMapper {
     void registerPersonDtoTableMapping(final LitebridgeCore litebridge);
 
     void registerAccountDtoTableMapping(final LitebridgeCore litebridge);
+
+    void registerSimplePersonDtoTableMapping(final LitebridgeCore litebridge);
 }

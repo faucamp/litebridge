@@ -118,6 +118,12 @@ public class PersistenceFacade {
         final Set<Object> inProgressDtos = new HashSet<>();
 
         for (DTO dto : dtos) {
+            if (inProgressDtos.contains(dto)) {
+                // DTO was already processed via a relationship to a previously-processed DTO, skip it
+                LOGGER.trace("Skipping already in-progress DTO: {}", dto);
+                continue;
+            }
+
             final StatementBuilder statementBuilder = createStatementBuilder(dto, inProgressDtos, tableProvider);
             save(dto, statementBuilder, tableProvider);
         }

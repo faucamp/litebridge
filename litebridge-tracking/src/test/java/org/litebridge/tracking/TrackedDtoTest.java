@@ -184,6 +184,79 @@ class TrackedDtoTest {
     }
 
     @Test
+    void snapshotEmpty_dtoObjectValueZero() {
+        // Given
+        final DtoNumericFields dto = new DtoNumericFields();
+        dto.object = 0L;
+
+        final ClassFieldAccessorCache classFieldAccessorCache = new ClassFieldAccessorCache(MethodHandles.lookup());
+        final FieldAccessor fieldAccessor = new DirectFieldAccessor(ClassUtils.getField(DtoNumericFields.class, "object"), MethodHandles.lookup());
+        final TrackedDto<DtoNumericFields> trackedDto = new TrackedDto<>(dto, List.of(fieldAccessor), classFieldAccessorCache, o -> fail());
+
+        // When
+        trackedDto.snapshotEmpty();
+        final ChangedFields result = trackedDto.changedFields();
+
+        // Then
+        assertEquals(1, result.size());
+        assertTrue(result.contains("object"));
+    }
+
+    @Test
+    void snapshotEmpty_dtoObjectValueNull() {
+        // Given
+        final DtoNumericFields dto = new DtoNumericFields();
+        dto.object = null;
+
+        final ClassFieldAccessorCache classFieldAccessorCache = new ClassFieldAccessorCache(MethodHandles.lookup());
+        final FieldAccessor fieldAccessor = new DirectFieldAccessor(ClassUtils.getField(DtoNumericFields.class, "object"), MethodHandles.lookup());
+        final TrackedDto<DtoNumericFields> trackedDto = new TrackedDto<>(dto, List.of(fieldAccessor), classFieldAccessorCache, o -> fail());
+
+        // When
+        trackedDto.snapshotEmpty();
+        final ChangedFields result = trackedDto.changedFields();
+
+        // Then
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void snapshotEmpty_dtoPrimitiveValueZero() {
+        // Given
+        final DtoNumericFields dto = new DtoNumericFields();
+
+        final ClassFieldAccessorCache classFieldAccessorCache = new ClassFieldAccessorCache(MethodHandles.lookup());
+        final FieldAccessor fieldAccessor = new DirectFieldAccessor(ClassUtils.getField(DtoNumericFields.class, "primitive"), MethodHandles.lookup());
+        final TrackedDto<DtoNumericFields> trackedDto = new TrackedDto<>(dto, List.of(fieldAccessor), classFieldAccessorCache, o -> fail());
+
+        // When
+        trackedDto.snapshotEmpty();
+        final ChangedFields result = trackedDto.changedFields();
+
+        // Then
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void snapshotEmpty_dtoPrimitiveValueNonZero() {
+        // Given
+        final DtoNumericFields dto = new DtoNumericFields();
+        dto.primitive = 1L;
+
+        final ClassFieldAccessorCache classFieldAccessorCache = new ClassFieldAccessorCache(MethodHandles.lookup());
+        final FieldAccessor fieldAccessor = new DirectFieldAccessor(ClassUtils.getField(DtoNumericFields.class, "primitive"), MethodHandles.lookup());
+        final TrackedDto<DtoNumericFields> trackedDto = new TrackedDto<>(dto, List.of(fieldAccessor), classFieldAccessorCache, o -> fail());
+
+        // When
+        trackedDto.snapshotEmpty();
+        final ChangedFields result = trackedDto.changedFields();
+
+        // Then
+        assertEquals(1, result.size());
+        assertTrue(result.contains("primitive"));
+    }
+
+    @Test
     void snapshotEmpty_twice() {
         // Given
         final TestDto testDto = new TestDto();
@@ -463,7 +536,6 @@ class TrackedDtoTest {
         private String string;
     }
 
-
     private class OneToManyParentDto {
         private Long id;
         private List<ManyToOneChildDto> children;
@@ -473,5 +545,11 @@ class TrackedDtoTest {
         private Long id;
         private String name;
         private OneToManyParentDto parent;
+    }
+
+    @NullUnmarked
+    private static class DtoNumericFields {
+        private long primitive;
+        private Long object;
     }
 }

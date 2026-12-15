@@ -3,6 +3,7 @@ package org.litebridge.orm.e2e.setup;
 import org.litebridge.orm.LitebridgeCore;
 import org.litebridge.orm.e2e.basic.dto.Account;
 import org.litebridge.orm.e2e.basic.dto.Person;
+import org.litebridge.orm.e2e.basic.dto.SimplePerson;
 
 /**
  * PostgreSQL-specific table mappings (lowercase)
@@ -42,5 +43,14 @@ public class PostgresDbEnvDtoTableMapper implements DbEnvDtoTableMapper {
                 .with(spec -> spec.mapField("name").toColumn("account_name"))
                 .with(spec -> spec.mapField("balance").toColumn("balance"))
                 .with(spec -> spec.mapField("owner").toColumn("person_id").joinUsing()));
+    }
+
+    @Override
+    public void registerSimplePersonDtoTableMapping(final LitebridgeCore litebridge) {
+        litebridge.register(SimplePerson.class, rc -> rc.mapToTable("lb.person")
+                .with(spec -> spec.mapField("id").toColumn("person_id").generateUsingSequence("lb.person_seq"))
+                .with(spec -> spec.mapField("name").toColumn("first_name"))
+                .with(spec -> spec.mapField("surname").toColumn("surname"))
+                .with(spec -> spec.mapField("age").toColumn("age")));
     }
 }

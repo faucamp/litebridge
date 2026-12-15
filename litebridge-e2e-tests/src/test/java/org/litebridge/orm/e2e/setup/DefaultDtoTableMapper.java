@@ -3,6 +3,7 @@ package org.litebridge.orm.e2e.setup;
 import org.litebridge.orm.LitebridgeCore;
 import org.litebridge.orm.e2e.basic.dto.Account;
 import org.litebridge.orm.e2e.basic.dto.Person;
+import org.litebridge.orm.e2e.basic.dto.SimplePerson;
 
 /**
  * Default DTO-table regist mapping
@@ -34,5 +35,14 @@ public class DefaultDtoTableMapper implements DbEnvDtoTableMapper {
                 .with(spec -> spec.mapField("balance").toColumn("BALANCE"))
                 .with(spec -> spec.mapField("owner").toColumn("PERSON_ID").joinUsing()));
 
+    }
+
+    @Override
+    public void registerSimplePersonDtoTableMapping(final LitebridgeCore litebridge) {
+        litebridge.register(SimplePerson.class, rc -> rc.mapToTable("LB.PERSON")
+                .with(spec -> spec.mapField("id").toColumn("PERSON_ID").generateUsingSequence("LB.PERSON_SEQ"))
+                .with(spec -> spec.mapField("name").toColumn("FIRST_NAME"))
+                .with(spec -> spec.mapField("surname").toColumn("SURNAME"))
+                .with(spec -> spec.mapField("age").toColumn("AGE")));
     }
 }

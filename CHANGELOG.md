@@ -5,8 +5,9 @@
 ### Fixed
 - ORM:
     - Fix `ValueSpec.hashCode()`, which caused `MERGE INTO` using `VALUES` operations to not be properly cached.
-    - Fix alias over-generation when using `Litebridge.saveAll()`
-    - Fix and optimise query plan caching for return type-modifying expressions such as `Fn.count()`
+    - Fix alias over-generation when using `Litebridge.saveAll()`.
+    - Fix and optimise query plan caching for return type-modifying expressions such as `Fn.count()`.
+    - Fix issue with infinite recursion detection when processing DTOs with relationships to previously-processed DTOs.
 
 ## [0.5.0] - 2026-10-15
 

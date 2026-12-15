@@ -63,7 +63,7 @@ public final class TrackedDto<DTO> {
      * @param dto                      the data transfer object (DTO) to be wrapped and tracked; must not be null
      * @param fields                   the collection of {@code FieldAccessor} objects representing the fields to be tracked; must not be null
      * @param classFieldAccessorCache the cache of field accessors used for tracking fields; must not be null
-     * @param trackDtoCallback         the callback function to be triggered when tracking changes; must not be null
+     * @param trackDtoCallback         the callback function to be triggered when tracking changes
      * @throws NullPointerException if any of the parameters are null
      */
     public TrackedDto(final DTO dto, final Collection<FieldAccessor> fields, final ClassFieldAccessorCache classFieldAccessorCache, final Consumer<Object> trackDtoCallback) {
@@ -113,7 +113,8 @@ public final class TrackedDto<DTO> {
     /**
      * Initializes an empty snapshot of the tracked fields for the current object.
      * <p>
-     * This method captures the initial state of all fields as {@code null}, with a hash value of 0.
+     * This method captures the initial state of all fields as their type default ({@code null} for reference types,
+     * zero/{@code false} for primitives), with a hash value of 0.
      *
      * @throws IllegalStateException if a previous snapshot has already been taken.
      */
@@ -124,7 +125,7 @@ public final class TrackedDto<DTO> {
 
         fieldSnapshots = new ArrayList<>();
         //noinspection DataFlowIssue
-        fields.forEach(field -> fieldSnapshots.add(new FieldSnapshot(field, 0)));
+        fields.forEach(field -> fieldSnapshots.add(new FieldSnapshot(field, true, 0)));
     }
 
     /**
@@ -173,13 +174,14 @@ public final class TrackedDto<DTO> {
 
             final LinkedHashMap<String, ChangedField> changedFieldMap = createFieldSnapshots(this.fields).stream()
                     .filter(fieldSnapshot -> {
-                        // Filter on changed fields by comparing the current field value hash with the previous snapshot hash
+                        // Filter on changed fields by comparing default-value state first, then the current field value hash with the previous snapshot hash
                         final FieldSnapshot oldFieldSnapshot = fieldSnapshotMap.get(fieldSnapshot.field().name());
-                        return fieldSnapshot.hash() != oldFieldSnapshot.hash();
+                        return fieldSnapshot.isDefault() != oldFieldSnapshot.isDefault()
+                                || (!fieldSnapshot.isDefault() && fieldSnapshot.hash() != oldFieldSnapshot.hash());
                     })
                     .peek(fieldSnapshot -> {
                         // Update internal DTO tracking if the field is a nested DTO
-                        if (fieldSnapshot.hash() != 0 && classFieldAccessorCache.isNestedDtoField(dto.getClass(), fieldSnapshot.field())) {
+                        if (!fieldSnapshot.isDefault() && classFieldAccessorCache.isNestedDtoField(dto.getClass(), fieldSnapshot.field())) {
                             // This nested DTO field was null previously, so we need to track the new value
                             final Object nestedDto = Objects.requireNonNull(getFieldValue(dto, fieldSnapshot.field()));
                             trackDtoCallback.accept(nestedDto);
@@ -212,7 +214,8 @@ public final class TrackedDto<DTO> {
             if (Map.class.isAssignableFrom(field.type())) {
                 // To track changes in a map, we need to snapshot the current map values
                 final Map<?, ?> currentMap = (Map<?, ?>) getFieldValue(dto, field);
-                final int overallFieldHash = getFieldHash(dto, field, dtosVisited);
+                final boolean isDefault = currentMap == null;
+                final int overallFieldHash = getValueHash(currentMap, dtosVisited);
 
                 final Map<?, Integer> mapSnapshot;
 
@@ -235,42 +238,40 @@ public final class TrackedDto<DTO> {
                     mapSnapshot = Collections.emptyMap();
                 }
 
-                fieldSnapshots.add(new FieldSnapshot(field, overallFieldHash, mapSnapshot));
-            } else {
-                if (Collection.class.isAssignableFrom(field.type())) {
-                    // Snapshot nested collection
-                    final Collection<?> collection = (Collection<?>) getFieldValue(dto, field);
-                    final int overallFieldHash = getFieldHash(dto, field, dtosVisited);
-                    final List<Integer> listSnapshot;
+                fieldSnapshots.add(new FieldSnapshot(field, isDefault, overallFieldHash, mapSnapshot));
+            } else if (Collection.class.isAssignableFrom(field.type())) {
+                // Snapshot nested collection
+                final Collection<?> collection = (Collection<?>) getFieldValue(dto, field);
+                final boolean isDefault = collection == null;
+                final int overallFieldHash = getValueHash(collection, dtosVisited);
+                final List<Integer> listSnapshot;
 
-                    if (!CollectionUtils.isEmpty(collection)) {
-                        listSnapshot = collection.stream()
-                                .map(item -> getValueHash(item, dtosVisited))
-                                .toList();
+                if (!CollectionUtils.isEmpty(collection)) {
+                    listSnapshot = collection.stream()
+                            .map(item -> getValueHash(item, dtosVisited))
+                            .toList();
 
-                        // Track changes to its values if they are nested DTOs
-                        final Class<?> genericType = field.genericType();
+                    // Track changes to its values if they are nested DTOs
+                    final Class<?> genericType = field.genericType();
 
-                        if (!ClassUtils.isBasicType(genericType)) {
-                            collection.forEach(trackDtoCallback);
-                        }
-                    } else {
-                        listSnapshot = Collections.emptyList();
+                    if (!ClassUtils.isBasicType(genericType)) {
+                        collection.forEach(trackDtoCallback);
                     }
-
-                    fieldSnapshots.add(new FieldSnapshot(field, overallFieldHash, listSnapshot));
                 } else {
-                    if (!ClassUtils.isBasicType(field.type())) {
-                        // Snapshot nested DTO
-                        final Object nestedDto = getFieldValue(dto, field);
-
-                        if (nestedDto != null) {
-                            trackDtoCallback.accept(nestedDto);
-                        }
-                    }
-
-                    fieldSnapshots.add(new FieldSnapshot(field, getFieldHash(dto, field, dtosVisited)));
+                    listSnapshot = Collections.emptyList();
                 }
+
+                fieldSnapshots.add(new FieldSnapshot(field, isDefault, overallFieldHash, listSnapshot));
+            } else {
+                final Object fieldValue = getFieldValue(dto, field);
+                final boolean isDefault = Objects.equals(fieldValue, ClassUtils.getDefaultValue(field.type()));
+
+                if (!isDefault && !ClassUtils.isBasicType(field.type())) {
+                    // Snapshot nested DTO
+                    trackDtoCallback.accept(Objects.requireNonNull(fieldValue));
+                }
+
+                fieldSnapshots.add(new FieldSnapshot(field, isDefault, getValueHash(fieldValue, dtosVisited)));
             }
         });
 

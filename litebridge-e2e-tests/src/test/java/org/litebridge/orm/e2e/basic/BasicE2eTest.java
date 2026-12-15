@@ -14,6 +14,7 @@ import org.litebridge.orm.e2e.basic.dto.Account;
 import org.litebridge.orm.e2e.basic.dto.Address;
 import org.litebridge.orm.e2e.basic.dto.Person;
 import org.litebridge.orm.e2e.basic.dto.PersonAccount;
+import org.litebridge.orm.e2e.basic.dto.SimplePerson;
 import org.litebridge.orm.e2e.basic.meta.AccountMeta;
 import org.litebridge.orm.e2e.basic.meta.PersonMeta;
 import org.litebridge.orm.e2e.setup.DbEnvDtoTableMapper;
@@ -428,9 +429,6 @@ public class BasicE2eTest extends AbstractE2eTest {
         assertEquals(1, fetchedAccount.getOwner().getAccounts().size(), "Only 1 account should be present since we selected a single Account from the Account side");
     }
 
-    /**
-     * Disabled - known regression; not a focus right now.
-     */
     @TestTemplate
     @DisplayName("Single DTO mapped to multiple tables")
     void singleDto_multipleTables(final DbEnvDtoTableMapper tableMapper) throws Exception {
@@ -1366,6 +1364,43 @@ public class BasicE2eTest extends AbstractE2eTest {
                     .filter(a -> a.getId() == expectedAccountId2)
                     .findFirst().orElseThrow();
             assertEquals("Account 2 (auto-generated ID)", resultAccount2.getName());
+        }
+    }
+
+    @TestTemplate
+    @DisplayName("Save: detect explicitly-set default/null values")
+    void save_defaultValuesVsNull(final DbEnvDtoTableMapper tableMapper) throws Exception {
+        // Register DTO-table mappings
+        tableMapper.registerSimplePersonDtoTableMapping(litebridge);
+        final QueryPlanCache queryPlanCache = LitebridgeInspector.getQueryPlanCache(litebridge);
+
+        {
+            final SimplePerson person = new SimplePerson();
+            person.setId(1L);
+            person.setName("Alice");
+            person.setSurname("Smith");
+
+            litebridge.save(person);
+
+            assertEquals(1, queryPlanCache.size());
+            final QueryPlanCache.CachedOperation cachedOperation = queryPlanCache.cache().values().iterator().next();
+            assertFalse(cachedOperation.sql().toLowerCase().contains("age = ?"));
+        }
+
+        queryPlanCache.clear();
+
+        {
+            final SimplePerson person = new SimplePerson();
+            person.setId(1L);
+            person.setName("Alice");
+            person.setSurname("Smith");
+            person.setAge(0);
+
+            litebridge.save(person);
+
+            assertEquals(1, queryPlanCache.size());
+            final QueryPlanCache.CachedOperation cachedOperation = queryPlanCache.cache().values().iterator().next();
+            assertTrue(cachedOperation.sql().toLowerCase().contains("age = ?"));
         }
     }
 
