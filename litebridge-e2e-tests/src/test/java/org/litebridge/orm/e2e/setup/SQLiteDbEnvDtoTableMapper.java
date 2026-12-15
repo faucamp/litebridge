@@ -38,7 +38,7 @@ public class SQLiteDbEnvDtoTableMapper implements DbEnvDtoTableMapper {
 
     @Override
     public void registerSimplePersonDtoTableMapping(final LitebridgeCore litebridge) {
-        litebridge.register(SimplePerson.class, rc -> rc.mapToTable("LB.PERSON")
+        litebridge.register(SimplePerson.class, rc -> rc.mapToTable("PERSON")
                 .with(spec -> spec.mapField("id").toColumn("PERSON_ID"))
                 .with(spec -> spec.mapField("name").toColumn("FIRST_NAME"))
                 .with(spec -> spec.mapField("surname").toColumn("SURNAME"))

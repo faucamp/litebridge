@@ -2,6 +2,7 @@ package org.litebridge.orm.e2e.basic;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.TestTemplate;
+import org.litebridge.db.spi.DatabaseProviderMetaData;
 import org.litebridge.db.spi.Row;
 import org.litebridge.db.spi.RowColumn;
 import org.litebridge.db.spi.sql.PreparedSql;
@@ -735,7 +736,8 @@ public class BasicE2eTest extends AbstractE2eTest {
         litebridge.saveAll(persons);
 
         final QueryPlanCache queryPlanCache = LitebridgeInspector.getQueryPlanCache(litebridge);
-        assertEquals(1, queryPlanCache.size());
+        final int expectedOperations = dbEnv.getDatabaseProvider().metaData().mergeCapability() == DatabaseProviderMetaData.MergeCapability.NOT_SUPPORTED ? 2 : 1;
+        assertEquals(expectedOperations, queryPlanCache.size());
     }
 
     @TestTemplate
@@ -1373,6 +1375,7 @@ public class BasicE2eTest extends AbstractE2eTest {
         // Register DTO-table mappings
         tableMapper.registerSimplePersonDtoTableMapping(litebridge);
         final QueryPlanCache queryPlanCache = LitebridgeInspector.getQueryPlanCache(litebridge);
+        final int expectedOperations = dbEnv.getDatabaseProvider().metaData().mergeCapability() == DatabaseProviderMetaData.MergeCapability.NOT_SUPPORTED ? 2 : 1;
 
         {
             final SimplePerson person = new SimplePerson();
@@ -1382,11 +1385,12 @@ public class BasicE2eTest extends AbstractE2eTest {
 
             litebridge.save(person);
 
-            assertEquals(1, queryPlanCache.size());
+            assertEquals(expectedOperations, queryPlanCache.size());
             final QueryPlanCache.CachedOperation cachedOperation = queryPlanCache.cache().values().iterator().next();
             assertFalse(cachedOperation.sql().toLowerCase().contains("age = ?"));
         }
 
+        litebridge.delete(SimplePerson.class);
         queryPlanCache.clear();
 
         {
@@ -1398,7 +1402,7 @@ public class BasicE2eTest extends AbstractE2eTest {
 
             litebridge.save(person);
 
-            assertEquals(1, queryPlanCache.size());
+            assertEquals(expectedOperations, queryPlanCache.size());
             final QueryPlanCache.CachedOperation cachedOperation = queryPlanCache.cache().values().iterator().next();
             assertTrue(cachedOperation.sql().toLowerCase().contains("age = ?"));
         }

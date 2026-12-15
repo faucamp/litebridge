@@ -105,13 +105,7 @@ public class FunctionsE2eTest extends AbstractE2eTest {
         assertEquals((short) 25, averageAgeShort);
 
         final String averageAgeString = litebridge.select(Fn.convert(Fn.avg("age"), String.class)).from(Person.class).oneOrThrow();
-
-        if (dbEnv.getName().equals("SQLite")) {
-            // SQLite returns a Double
-            assertEquals("25.0", averageAgeString);
-        } else {
-            assertEquals("25", averageAgeString);
-        }
+        assertEquals("25", averageAgeString);
     }
 
     @TestTemplate
